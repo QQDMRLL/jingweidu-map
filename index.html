@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <meta name="description" content="免费在线经纬度查询工具，支持地址查坐标、经纬度反查、地图点选、当前位置和 WGS84 / GCJ-02 / BD-09 坐标转换。">
+  <title>经纬度查询 - 地图坐标定位工具</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="preconnect" href="https://tile.openstreetmap.org">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="地图查询首页"><span class="brand-mark">⌖</span><span>地图查询网</span></a>
+    <nav class="top-nav"><a class="active" href="#tool">经纬度查询</a><a href="#guide">使用向导</a><a href="#about">坐标知识</a></nav>
+    <button class="icon-btn mobile-menu" aria-label="打开菜单">☰</button>
+    <a class="top-link" href="#saved">保存列表 <span id="saved-count" class="count-badge">0</span></a>
+  </header>
+
+  <main>
+    <section class="hero" id="tool">
+      <div class="hero-copy"><div class="eyebrow"><span class="eyebrow-dot"></span> MAP LOCATION TOOL</div><h1>经纬度查询</h1><p>地址找坐标，地图点选位置，快速查看地理信息。</p></div>
+      <div class="hero-tip"><span class="tip-icon">✦</span><span>输入坐标或地址，<br>也可以直接点击地图</span></div>
+    </section>
+
+    <section class="workspace" aria-label="经纬度查询工具">
+      <aside class="panel">
+        <div class="panel-tabs" role="tablist"><button class="tab active" data-tab="coordinates">坐标反查</button><button class="tab" data-tab="address">地址搜索</button></div>
+        <div class="tab-panel" id="coordinates-panel">
+          <div class="section-label"><span class="step">01</span><div><strong>输入经纬度</strong><small>支持十进制度与度分秒</small></div></div>
+          <label class="field-label" for="coord-system">坐标系</label>
+          <select id="coord-system" class="select"><option value="GCJ02">GCJ-02 · 高德 / 腾讯地图</option><option value="WGS84">WGS84 · GPS / 全球地图</option><option value="BD09">BD-09 · 百度地图</option></select>
+          <div class="coord-fields">
+            <label class="field"><span>经度 <small>Longitude</small></span><input id="longitude" autocomplete="off" placeholder="例如 116.397428"><em>°</em></label>
+            <label class="field"><span>纬度 <small>Latitude</small></span><input id="latitude" autocomplete="off" placeholder="例如 39.909230"><em>°</em></label>
+          </div>
+          <button class="primary-btn" id="lookup-coord"><span>⌖</span> 查询坐标</button>
+          <button class="text-btn" id="clear-coord">清空输入</button>
+        </div>
+        <div class="tab-panel hidden" id="address-panel">
+          <div class="section-label"><span class="step">02</span><div><strong>搜索一个地点</strong><small>城市、景点、道路或完整地址</small></div></div>
+          <label class="field-label" for="address">地点名称</label>
+          <div class="search-field"><input id="address" autocomplete="off" placeholder="例如：北京天安门"><button id="search-address" aria-label="搜索">⌕</button></div>
+          <div class="quick-search"><span>试试</span><button data-query="北京天安门">北京天安门</button><button data-query="上海东方明珠">东方明珠</button></div>
+          <div id="search-message" class="search-message" aria-live="polite"></div>
+          <button class="text-btn" id="clear-address">清空输入</button>
+        </div>
+
+        <div class="panel-divider"></div>
+        <div class="click-hint"><span class="click-icon">↗</span><div><strong>在地图上点选</strong><p>点击任意位置，即可查看该点坐标与附近地址。</p></div></div>
+        <button class="locate-btn" id="locate"><span>◎</span> 定位到我的位置</button>
+
+        <div class="result-card" id="result-card">
+          <div class="result-head"><div><span class="result-kicker">查询结果</span><strong id="result-title">等待查询</strong></div><span class="result-pin">⌖</span></div>
+          <div class="result-address" id="result-address">查询或点击地图后，结果会显示在这里。</div>
+          <div class="result-coords">
+            <div><span>经度 <small>Lng</small></span><strong id="result-lng">—</strong><button class="copy-btn" data-copy="lng" aria-label="复制经度">▢</button></div>
+            <div><span>纬度 <small>Lat</small></span><strong id="result-lat">—</strong><button class="copy-btn" data-copy="lat" aria-label="复制纬度">▢</button></div>
+          </div>
+          <div class="result-foot"><span id="result-system">GCJ-02 坐标系</span><button id="copy-all">复制坐标 <span>⧉</span></button></div>
+          <div id="result-notice" class="notice" aria-live="polite"></div>
+        </div>
+        <button class="save-btn" id="save-point"><span>＋</span> 保存到我的列表</button>
+      </aside>
+
+      <section class="map-shell" aria-label="可交互地图">
+        <div id="map"></div>
+        <div class="map-searchbar"><span>⌕</span><input id="map-search" placeholder="搜索地点，按 Enter 定位"><button id="map-search-button">搜索</button></div>
+        <div class="map-tools"><button id="zoom-in" aria-label="放大地图">＋</button><button id="zoom-out" aria-label="缩小地图">−</button><span></span><button id="map-locate" aria-label="定位我的位置">◎</button><button id="fullscreen" aria-label="全屏地图">⛶</button></div>
+        <div class="map-caption"><span class="live-dot"></span> 点击地图获取坐标 <span class="caption-sep">·</span> OpenStreetMap</div>
+        <div class="map-coordinates" id="map-coordinates">移动地图查看位置</div>
+      </section>
+    </section>
+
+    <section class="saved-section" id="saved"><div class="saved-heading"><div><div class="eyebrow">YOUR PLACES</div><h2>我的保存列表</h2></div><button class="clear-saved" id="clear-saved">清除全部</button></div><div id="saved-list" class="saved-list"><div class="empty-state"><span>⌖</span><p>还没有保存的地点</p><small>查询后点击「保存到我的列表」即可收藏</small></div></div></section>
+
+    <section class="guide-section" id="guide"><div class="eyebrow">HOW IT WORKS</div><h2>简单几步，找到准确位置</h2><div class="guide-grid"><article><span class="guide-number">01</span><h3>输入地址搜索</h3><p>输入城市、景点或具体地址，地图会自动定位到匹配地点。</p></article><article><span class="guide-number">02</span><h3>输入坐标反查</h3><p>填入经纬度即可查看位置。经度在前，纬度在后，支持度分秒格式。</p></article><article><span class="guide-number">03</span><h3>点击地图取点</h3><p>放大地图并点击目标位置，立即获取坐标并查看附近地址。</p></article><article><span class="guide-number">04</span><h3>复制并保存</h3><p>一键复制查询结果，或保存常用地点，方便之后快速访问。</p></article></div></section>
+
+    <section class="about-section" id="about"><div class="about-copy"><div class="eyebrow">COORDINATE SYSTEMS</div><h2>关于坐标系</h2><p>不同地图和设备可能使用不同的地理坐标系。同一个地点在不同坐标系下的数值会有偏移，使用前请确认数据来源。</p></div><div class="system-list"><div><span class="system-tag blue">WGS84</span><p>GPS、GNSS 与全球通用坐标标准</p></div><div><span class="system-tag green">GCJ-02</span><p>高德、腾讯等中国地图常用坐标</p></div><div><span class="system-tag orange">BD-09</span><p>百度地图使用的坐标系</p></div></div></section>
+  </main>
+  <footer><a class="brand" href="#"><span class="brand-mark">⌖</span><span>地图查询网</span></a><span>地图数据 © OpenStreetMap contributors</span><a href="#tool">返回顶部 ↑</a></footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="app.js"></script>
+</body>
+</html>
